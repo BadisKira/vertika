@@ -1,0 +1,9 @@
+# Le contexte de build de processing/Dockerfile est la racine du dépôt :
+# on n'y envoie que ce dont l'image a besoin. Modal lit aussi ce fichier.
+*
+!processing/pyproject.toml
+!processing/src/**
+!processing/tests/**
+!assets/fonts/**
+**/__pycache__
+**/*.pyc

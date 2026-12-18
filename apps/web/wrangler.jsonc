@@ -1,0 +1,42 @@
+/**
+ * Configuration Cloudflare Workers du site Vertika.
+ * https://developers.cloudflare.com/workers/wrangler/configuration/
+ *
+ * Valeurs publiques : "vars" ci-dessous (versionnées).
+ * Secrets : .dev.vars en local (copie de .dev.vars.example), `wrangler secret put <NOM>` en production.
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "vertika-web",
+	"compatibility_date": "2026-12-08",
+	"main": "./workers/app.ts",
+	"observability": {
+		"enabled": true
+	},
+	"upload_source_maps": true,
+	// Valeurs de développement local. En production, les remplacer dans "env.production".
+	"vars": {
+		"APP_URL": "http://localhost:5173",
+		"SUPABASE_URL": "http://127.0.0.1:54321",
+		// SeaweedFS lancé par docker compose ; R2 en production
+		"S3_ENDPOINT": "http://localhost:8333",
+		"S3_REGION": "us-east-1",
+		"S3_BUCKET": "vertika-dev",
+		"MODAL_DISPATCH_URL": "",
+		"POSTHOG_HOST": "https://eu.i.posthog.com"
+	},
+	"env": {
+		"production": {
+			"name": "vertika-web",
+			"vars": {
+				"APP_URL": "https://vertika.example",
+				"SUPABASE_URL": "https://<projet>.supabase.co",
+				"S3_ENDPOINT": "https://<account_id>.r2.cloudflarestorage.com",
+				"S3_REGION": "auto",
+				"S3_BUCKET": "vertika-prod",
+				"MODAL_DISPATCH_URL": "https://<workspace>--vertika-processing-dispatch.modal.run",
+				"POSTHOG_HOST": "https://eu.i.posthog.com"
+			}
+		}
+	}
+}

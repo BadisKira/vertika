@@ -1,0 +1,106 @@
+# Vertika
+
+Vertika transforme une vidéo longue en clips verticaux sous-titrés pour TikTok, Reels et Shorts.
+L'architecture complète est décrite dans le document « Architecture — outil de clipping vidéo IA ».
+
+## Organisation du dépôt
+
+```text
+vertika/
+├─ apps/web/                 Site et API : React Router 8 sur Cloudflare Workers
+├─ processing/               Workers Python : pipeline vidéo (ffmpeg, MediaPipe), déployés sur Modal
+│  ├─ Dockerfile             Image unique : développement local, CI et production Modal
+│  ├─ modal_app.py           Déploiement Modal (worker, cron, endpoint de lancement)
+│  ├─ src/vertika_processing/
+│  └─ tests/
+├─ supabase/                 Configuration locale et migrations SQL
+├─ infra/seaweedfs/          Identifiants du stockage S3 local
+├─ assets/fonts/             Police des sous-titres (Montserrat, licence OFL)
+├─ docker-compose.yml        Stockage S3 local + worker Python
+└─ Makefile                  Commandes courantes (`make` pour la liste)
+```
+
+## Ce qui tourne dans Docker, et pourquoi pas tout
+
+| Composant | Comment il tourne en local | Pourquoi |
+| --- | --- | --- |
+| Worker Python | Docker (`make up`) | ffmpeg, MediaPipe et les polices doivent être identiques chez les deux développeurs et en production. Modal construit la même image à partir du même Dockerfile. |
+| Stockage S3 | Docker : SeaweedFS (`make up`) | Remplace R2 hors ligne. MinIO ne publie plus d'images Docker gratuites depuis octobre 2025. |
+| Supabase | Docker, lancé par sa CLI (`make db`) | La CLI gère elle-même ses conteneurs. Les recopier dans notre Compose serait une copie à maintenir. |
+| Site React Router | Sur la machine (`make web`) | Il tourne déjà dans workerd, le runtime de Cloudflare, identique à la production. Dans Docker, le rechargement à chaud serait plus lent, surtout sur Mac. |
+
+## Prérequis
+
+- Docker avec Compose v2 (Docker Desktop sur Mac et Windows)
+- Node.js 22.22 ou plus récent (exigé par React Router 8)
+- `make`
+
+## Premier démarrage
+
+```bash
+make setup     # .env, apps/web/.dev.vars, dépendances npm, image du worker
+make db        # Supabase local ; noter les clés affichées
+```
+
+Copier `anon key` et `service_role key` affichées par `make db` dans `apps/web/.dev.vars`
+(`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). `npx supabase status` les réaffiche.
+
+```bash
+make up        # SeaweedFS + création du bucket + worker Python
+make web       # site sur http://localhost:5173
+```
+
+Vérifications rapides :
+
+- http://localhost:5173/api/health répond `{"ok": true, …}`
+- http://localhost:54323 ouvre Supabase Studio : les tables `jobs`, `sources`, `clips`… existent
+- `make logs` affiche « worker … démarré »
+
+## Ports locaux
+
+| Port | Service |
+| --- | --- |
+| 5173 | Site (Vite + workerd) |
+| 8333 | Stockage S3 (SeaweedFS) |
+| 54321 | API Supabase |
+| 54322 | Postgres |
+| 54323 | Supabase Studio |
+| 54324 | Mailpit (e-mails de connexion en local) |
+
+## Commandes
+
+`make` affiche la liste. Les plus utilisées :
+
+| Commande | Effet |
+| --- | --- |
+| `make test` | Types et tests du site, puis tests du worker dans son conteneur |
+| `make db-reset` | Recrée la base et rejoue les migrations |
+| `make logs` | Journaux du worker |
+| `make down` | Arrête les conteneurs (les données S3 restent dans un volume) |
+
+Le code de `processing/src` est monté dans le conteneur : après une modification,
+`docker compose restart processing` suffit. Un changement de dépendances demande `make up` (rebuild).
+
+## État du projet
+
+Fait :
+
+- Schéma SQL complet, avec sécurité par ligne (RLS), réservation de crédits, remboursement et remise en file (`supabase/migrations`)
+- Worker : réclamation des tâches, verrou prolongé toutes les 60 s, reprise à l'étape interrompue, classement des erreurs
+- Étapes 1 (vérification ffprobe) et 2 (extraction audio)
+- Site : page d'accueil, `/api/health`, calcul des crédits, URL signées S3
+- Déploiement Modal (`processing/modal_app.py`) et CI GitHub Actions
+
+À faire, dans l'ordre du pipeline : transcription (Groq), choix des moments (Gemini), ajustement des bornes,
+recadrage (MediaPipe), rendu (ffmpeg), livraison. Chaque fichier de `processing/src/vertika_processing/pipeline/`
+décrit ce qu'il doit faire. Tant qu'une étape manque, la tâche échoue avec `not_implemented` et les crédits sont rendus.
+
+Côté site : connexion Supabase, envoi des fichiers, création des tâches, éditeur de clips, Stripe.
+
+## Production
+
+- Site : `cd apps/web && npx wrangler deploy --env production`, après `wrangler secret put <NOM> --env production`
+  pour chaque secret de `.dev.vars.example`, et après avoir remplacé les valeurs `<…>` de `wrangler.jsonc`.
+- Worker : créer le secret Modal `vertika-processing` (liste dans `processing/modal_app.py`), puis
+  `modal deploy processing/modal_app.py`.
+- Base : `npx supabase link --project-ref <ref>` puis `npx supabase db push`.

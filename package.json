@@ -1,0 +1,11 @@
+{
+  "name": "vertika",
+  "private": true,
+  "description": "Outils de la racine du dépôt : CLI Supabase en version figée.",
+  "engines": {
+    "node": ">=22.22"
+  },
+  "devDependencies": {
+    "supabase": "3.6.0"
+  }
+}

@@ -1,0 +1,68 @@
+# Services locaux de Vertika qui gagnent à tourner dans Docker :
+#   - s3         : SeaweedFS, stockage compatible S3 qui remplace R2 en local
+#   - s3-setup   : crée le bucket et sa règle CORS, puis s'arrête
+#   - processing : worker Python (ffmpeg, MediaPipe), même image que Modal en production
+#
+# Ne sont PAS ici, volontairement :
+#   - Supabase (Postgres, Auth, Realtime) : `make db` → la CLI Supabase lance ses propres conteneurs
+#   - le site React Router : `make web` → il tourne dans workerd, le runtime de Cloudflare,
+#     déjà isolé et identique à la production ; le mettre dans Docker ralentirait le rechargement.
+
+name: vertika
+
+x-processing-build: &processing-build
+  context: .
+  dockerfile: processing/Dockerfile
+  target: dev
+
+services:
+  s3:
+    # MinIO ne publie plus d'images Docker gratuites depuis octobre 2025 : SeaweedFS (Apache 2.0) le remplace.
+    image: chrislusf/seaweedfs:4.56
+    command:
+      - server
+      - -ip.bind=0.0.0.0
+      - -s3
+      - -s3.port=8333
+      - -s3.config=/etc/seaweedfs/s3.json
+      - -s3.allowedOrigins=http://localhost:5173
+    ports:
+      - "8333:8333"
+    volumes:
+      - s3-data:/data
+      - ./infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    restart: unless-stopped
+
+  s3-setup:
+    image: vertika-processing:dev
+    build: *processing-build
+    command: ["python", "-m", "vertika_processing.dev_setup"]
+    env_file: .env
+    environment:
+      S3_ENDPOINT: http://s3:8333
+    depends_on:
+      - s3
+    restart: "no"
+
+  processing:
+    image: vertika-processing:dev
+    build: *processing-build
+    command: ["python", "-m", "vertika_processing.worker"]
+    env_file: .env
+    environment:
+      S3_ENDPOINT: http://s3:8333
+      # Postgres lancé par `supabase start`, sur la machine hôte (port 54322)
+      DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # nécessaire sous Linux
+    volumes:
+      # Code monté : une modification est prise en compte au redémarrage, sans rebuild
+      - ./processing/src:/app/src
+      - ./processing/tests:/app/tests
+    depends_on:
+      s3-setup:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  s3-data:

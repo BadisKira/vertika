@@ -6,7 +6,13 @@ import { z } from "zod";
 import { EnTete } from "~/components/en-tete";
 import { Button } from "~/components/ui/button";
 import { lirePlans, OFFRE_GRATUITE, PLANS_PAYANTS } from "~/lib/plans";
-import { clientStripeDuProfil, creerSessionCheckout, creerStripe, lirePrix } from "~/lib/stripe.server";
+import {
+  clientStripeDuProfil,
+  creerSessionCheckout,
+  creerStripe,
+  lirePrix,
+  type PrixAffiche,
+} from "~/lib/stripe.server";
 import { creerSupabaseAdmin, requireUser } from "~/lib/supabase.server";
 import type { Route } from "./+types/tarifs";
 
@@ -112,8 +118,7 @@ export default function Tarifs({ loaderData, actionData }: Route.ComponentProps)
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <CartePlan
             nom="Gratuit"
-            prix="0 €"
-            periode={null}
+            prix={{ montant: "0 €", periode: null }}
             credits={`${OFFRE_GRATUITE.credits} crédits offerts, une seule fois`}
             filigrane
           >
@@ -126,8 +131,7 @@ export default function Tarifs({ loaderData, actionData }: Route.ComponentProps)
             <CartePlan
               key={plan.id}
               nom={plan.nom}
-              prix={plan.prix?.montant ?? null}
-              periode={plan.prix?.periode ?? null}
+              prix={plan.prix}
               credits={`${formatNombre.format(plan.creditsMensuels)} crédits par mois`}
               filigrane={false}
             >
@@ -152,15 +156,13 @@ export default function Tarifs({ loaderData, actionData }: Route.ComponentProps)
 function CartePlan({
   nom,
   prix,
-  periode,
   credits,
   filigrane,
   children,
 }: {
   nom: string;
   /** null quand Stripe n'a pas répondu : le plan reste affiché sans montant. */
-  prix: string | null;
-  periode: "mois" | "an" | null;
+  prix: PrixAffiche | null;
   credits: string;
   filigrane: boolean;
   children: ReactNode;
@@ -171,8 +173,8 @@ function CartePlan({
       <p className="mt-4 min-h-12">
         {prix ? (
           <>
-            <span className="font-etroit text-5xl font-extrabold leading-none tabular-nums">{prix}</span>
-            {periode && <span className="text-muted-foreground"> / {periode}</span>}
+            <span className="font-etroit text-5xl font-extrabold leading-none tabular-nums">{prix.montant}</span>
+            {prix.periode && <span className="text-muted-foreground"> / {prix.periode}</span>}
           </>
         ) : (
           <span className="text-muted-foreground">Prix indisponible pour le moment</span>

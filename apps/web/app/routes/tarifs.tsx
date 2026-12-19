@@ -54,18 +54,28 @@ export async function action({ request }: Route.ActionArgs) {
     return data({ erreur: "Vous avez déjà un abonnement en cours." }, { status: 409, headers });
   }
 
-  const stripe = creerStripe(env);
-  const client = await clientStripeDuProfil(stripe, creerSupabaseAdmin(env), {
-    utilisateur: user,
-    enregistre: profil.stripe_customer_id,
-  });
-  // Même hôte que la requête : le cookie de session sera bien relu au retour de Stripe.
-  const url = await creerSessionCheckout(stripe, {
-    client,
-    priceId: plan.priceId,
-    utilisateurId: user.id,
-    origine: new URL(request.url).origin,
-  });
+  let url: string;
+  try {
+    const stripe = creerStripe(env);
+    const client = await clientStripeDuProfil(stripe, creerSupabaseAdmin(env), {
+      utilisateur: user,
+      enregistre: profil.stripe_customer_id,
+    });
+    // Même hôte que la requête : le cookie de session sera bien relu au retour de Stripe.
+    url = await creerSessionCheckout(stripe, {
+      client,
+      priceId: plan.priceId,
+      utilisateurId: user.id,
+      origine: new URL(request.url).origin,
+    });
+  } catch (erreur) {
+    // Stripe injoignable ou qui refuse (prix supprimé, clé révoquée) : on reste sur /tarifs.
+    console.error(`[stripe] Checkout impossible pour ${user.id}`, erreur);
+    return data(
+      { erreur: "Le paiement n'a pas pu démarrer. Réessayez dans quelques instants." },
+      { status: 502, headers },
+    );
+  }
   throw redirect(url, { headers });
 }
 

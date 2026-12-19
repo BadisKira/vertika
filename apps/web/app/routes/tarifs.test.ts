@@ -40,6 +40,8 @@ function serveurs({ connecte }: { connecte: boolean }) {
     creationsSimultanees: 1,
     /** Exécuté quand Stripe reçoit une création de client : simule une écriture concurrente. */
     pendantCreationClient: () => {},
+    /** Stripe refuse toute requête (prix supprimé, clé révoquée…). */
+    stripeRefuse: false,
     /** Corps des sessions Checkout créées, tels que Stripe les a reçus. */
     sessionsCheckout: [] as URLSearchParams[],
     fetch: vi.fn(async (entree: RequestInfo | URL, init?: RequestInit) => {
@@ -67,6 +69,13 @@ function serveurs({ connecte }: { connecte: boolean }) {
           Object.assign(monde.profil, await requete.json());
           return Response.json([monde.profil]);
         }
+      }
+
+      if (url.origin === "https://api.stripe.com" && monde.stripeRefuse) {
+        return Response.json(
+          { error: { type: "invalid_request_error", message: "No such price: 'price_pro'" } },
+          { status: 400 },
+        );
       }
 
       if (url.origin === "https://api.stripe.com" && route === "POST /v1/customers") {
@@ -117,7 +126,10 @@ async function choisir(plan: string, cookie?: string): Promise<Response> {
 }
 
 describe("action « Choisir ce plan » de /tarifs", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   describe("visiteur non connecté", () => {
     beforeEach(() => vi.stubGlobal("fetch", serveurs({ connecte: false }).fetch));
@@ -206,6 +218,19 @@ describe("action « Choisir ce plan » de /tarifs", () => {
       expect(reponse.status).toBe(409);
       expect(await reponse.json()).toEqual({ erreur: "Vous avez déjà un abonnement en cours." });
       expect(appelsStripe()).toHaveLength(0);
+    });
+
+    it("affiche un message quand Stripe refuse, au lieu d'une page d'erreur", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      monde.profil.stripe_customer_id = "cus_existant";
+      monde.stripeRefuse = true;
+
+      const reponse = await choisir("pro", cookie);
+
+      expect(reponse.status).toBe(502);
+      expect(await reponse.json()).toEqual({
+        erreur: "Le paiement n'a pas pu démarrer. Réessayez dans quelques instants.",
+      });
     });
   });
 });

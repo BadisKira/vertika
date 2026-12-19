@@ -1,11 +1,13 @@
 import { env } from "cloudflare:workers";
 import type { ReactNode } from "react";
-import { Form, Link, useNavigation } from "react-router";
+import { data, Form, Link, useNavigation } from "react-router";
+import { z } from "zod";
 
 import { EnTete } from "~/components/en-tete";
 import { Button } from "~/components/ui/button";
-import { lirePlans, OFFRE_GRATUITE } from "~/lib/plans";
+import { lirePlans, OFFRE_GRATUITE, PLANS_PAYANTS } from "~/lib/plans";
 import { creerStripe, lirePrix } from "~/lib/stripe.server";
+import { requireUser } from "~/lib/supabase.server";
 import type { Route } from "./+types/tarifs";
 
 export function meta({}: Route.MetaArgs) {
@@ -30,10 +32,21 @@ export async function loader() {
   };
 }
 
+const Choix = z.object({ plan: z.enum(PLANS_PAYANTS) });
+
+/** « Choisir ce plan » : il faut un compte, /connexion ramènera ensuite sur /tarifs. */
+export async function action({ request }: Route.ActionArgs) {
+  const { headers } = await requireUser(request, env);
+  const choix = Choix.safeParse(Object.fromEntries(await request.formData()));
+  if (!choix.success) return data({ erreur: "Ce plan n'existe pas." }, { status: 400, headers });
+  return data({ erreur: null }, { headers });
+}
+
 const formatNombre = new Intl.NumberFormat("fr-FR");
 
-export default function Tarifs({ loaderData }: Route.ComponentProps) {
+export default function Tarifs({ loaderData, actionData }: Route.ComponentProps) {
   const { plans } = loaderData;
+  const erreur = actionData?.erreur;
   const navigation = useNavigation();
   const planEnCours = navigation.state !== "idle" ? navigation.formData?.get("plan") : null;
 
@@ -53,6 +66,12 @@ export default function Tarifs({ loaderData }: Route.ComponentProps) {
       </section>
 
       <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
+        {erreur && (
+          <p role="alert" className="mb-8 rounded-md bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            {erreur}
+          </p>
+        )}
+
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <CartePlan
             nom="Gratuit"

@@ -6,6 +6,7 @@ export default [
   route("confidentialite", "routes/legal.confidentialite.tsx"),
   route("retrait", "routes/legal.retrait.tsx"),
   route("theme", "routes/theme.ts"),
+  route("tarifs", "routes/tarifs.tsx"),
   route("connexion", "routes/connexion.tsx"),
   route("auth/callback", "routes/auth.callback.ts"),
   route("deconnexion", "routes/deconnexion.ts"),

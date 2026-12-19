@@ -12,7 +12,14 @@ SUPABASE_SERVICE_ROLE_KEY=
 S3_ACCESS_KEY_ID=vertika
 S3_SECRET_ACCESS_KEY=vertika-local-secret
 
+# Stripe, mode test en local (clé sk_test_…). Tableau de bord Stripe → Developers → API keys.
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
+# Prix des plans (price_…), un par plan : Product catalog → le produit → son prix récurrent mensuel.
+# Changer un prix : créer le nouveau prix dans Stripe et remplacer l'identifiant ici (et en production).
+STRIPE_PRICE_STARTER=
+STRIPE_PRICE_PRO=
+STRIPE_PRICE_BUSINESS=
+
 MODAL_DISPATCH_TOKEN=
 POSTHOG_KEY=

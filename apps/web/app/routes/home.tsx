@@ -5,10 +5,8 @@ import { Decoupe } from "~/components/accueil/decoupe";
 import { EnTete } from "~/components/en-tete";
 import { creditsForDuration } from "~/lib/credits";
 import { getLimits } from "~/lib/limits";
+import { OFFRE_GRATUITE } from "~/lib/plans";
 import type { Route } from "./+types/home";
-
-/** Crédits offerts à l'inscription : même valeur que le déclencheur SQL (migration init). */
-const CREDITS_OFFERTS = 30;
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -64,7 +62,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               to="/connexion"
               className="inline-flex h-12 shrink-0 items-center justify-center self-start rounded-md bg-jaune px-6 text-base font-semibold text-encre transition-colors hover:bg-[#ffdd6b] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-papier lg:self-auto"
             >
-              Essayer avec {CREDITS_OFFERTS} minutes offertes
+              Essayer avec {OFFRE_GRATUITE.credits} minutes offertes
             </Link>
           </div>
 
@@ -126,7 +124,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </div>
             <p className="mt-16 max-w-[62ch] text-lg leading-relaxed">
               Un crédit correspond à une minute de vidéo, arrondie à la minute supérieure. Vous
-              recevez {CREDITS_OFFERTS} crédits à l'inscription pour essayer. Sur le plan gratuit,
+              recevez {OFFRE_GRATUITE.credits} crédits à l'inscription pour essayer. Sur le plan gratuit,
               les clips portent un filigrane Vertika.
             </p>
           </div>

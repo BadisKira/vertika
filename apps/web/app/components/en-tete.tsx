@@ -1,6 +1,9 @@
 import { Link } from "react-router";
 
-/** Barre du haut, posée sur le tapis vert (accueil, pages légales, connexion). */
+const LIEN =
+  "rounded-sm text-sm font-medium text-papier/85 underline-offset-4 hover:text-papier hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-jaune";
+
+/** Barre du haut, posée sur le tapis vert (accueil, tarifs, pages légales, connexion). */
 export function EnTete({ lienConnexion = true }: { lienConnexion?: boolean }) {
   return (
     <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
@@ -16,14 +19,16 @@ export function EnTete({ lienConnexion = true }: { lienConnexion?: boolean }) {
           className="h-8 w-auto"
         />
       </Link>
-      {lienConnexion && (
-      <Link
-        to="/connexion"
-        className="rounded-sm text-sm font-medium text-papier/85 underline-offset-4 hover:text-papier hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-jaune"
-      >
-        Se connecter
-      </Link>
-      )}
+      <nav aria-label="Site" className="flex items-center gap-6">
+        <Link to="/tarifs" className={LIEN}>
+          Tarifs
+        </Link>
+        {lienConnexion && (
+          <Link to="/connexion" className={LIEN}>
+            Se connecter
+          </Link>
+        )}
+      </nav>
     </header>
   );
 }

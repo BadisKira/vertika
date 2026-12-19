@@ -196,5 +196,16 @@ describe("action « Choisir ce plan » de /tarifs", () => {
       expect(monde.profil.stripe_customer_id).toBe("cus_enregistre_avant");
       expect(monde.sessionsCheckout[0].get("customer")).toBe("cus_enregistre_avant");
     });
+
+    it("refuse un second abonnement à qui est déjà sur un plan payant", async () => {
+      monde.profil.plan = "starter";
+      monde.profil.stripe_customer_id = "cus_abonne";
+
+      const reponse = await choisir("pro", cookie);
+
+      expect(reponse.status).toBe(409);
+      expect(await reponse.json()).toEqual({ erreur: "Vous avez déjà un abonnement en cours." });
+      expect(appelsStripe()).toHaveLength(0);
+    });
   });
 });

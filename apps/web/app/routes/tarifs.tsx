@@ -49,6 +49,10 @@ export async function action({ request }: Route.ActionArgs) {
     .eq("id", user.id)
     .single();
   if (error) throw error;
+  // plan suit l'abonnement Stripe (webhook, VTK-006) : un second abonnement serait facturé en plus.
+  if (profil.plan !== "free") {
+    return data({ erreur: "Vous avez déjà un abonnement en cours." }, { status: 409, headers });
+  }
 
   const stripe = creerStripe(env);
   const client = await clientStripeDuProfil(stripe, creerSupabaseAdmin(env), {

@@ -8,22 +8,40 @@ import {
 } from "react-router";
 //@ts-ignore
 import type { Route } from "./+types/root";
+import { useThemeChoisi } from "~/components/bascule-theme";
 import { PiedDePage } from "~/components/pied-de-page";
 import { Toaster } from "~/components/ui/sonner";
+import { lireTheme } from "~/lib/theme";
 import "./app.css";
 
+export function loader({ request }: Route.LoaderArgs) {
+  return { theme: lireTheme(request.headers.get("Cookie")) };
+}
+
+export const links: Route.LinksFunction = () => [
+  { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+  { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+  { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+  { rel: "manifest", href: "/site.webmanifest" },
+];
+
+const THEME_TOASTER = { clair: "light", sombre: "dark" } as const;
+
 export function Layout({ children }: { children: React.ReactNode }) {
+  // Sans choix, pas de classe : app.css suit alors le réglage du système.
+  const theme = useThemeChoisi();
   return (
-    <html lang="fr">
+    <html lang="fr" className={theme ?? undefined}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#1f4a3f" />
         <Meta />
         <Links />
       </head>
       <body>
         {children}
-        <Toaster />
+        <Toaster theme={theme ? THEME_TOASTER[theme] : "system"} />
         <ScrollRestoration />
         <Scripts />
       </body>

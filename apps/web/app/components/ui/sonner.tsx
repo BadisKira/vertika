@@ -10,7 +10,7 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
-      // Suit le thème du système, comme app.css.
+      // Le thème choisi est passé par root.tsx ; sans choix, suit le système comme app.css.
       theme="system"
       className="toaster group"
       icons={{

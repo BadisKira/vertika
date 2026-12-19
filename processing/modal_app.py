@@ -9,6 +9,10 @@ Secrets attendus dans le secret Modal « vertika-processing » :
 DATABASE_URL, S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID,
 S3_SECRET_ACCESS_KEY, GROQ_API_KEY, GEMINI_API_KEY, POSTHOG_API_KEY,
 MODAL_DISPATCH_TOKEN.
+
+Facultatifs, pour changer les limites sans redéployer le code (défauts dans
+config.LIMIT_DEFAULTS, identiques à apps/web/wrangler.jsonc) :
+MAX_SOURCE_SECONDS, MIN_SOURCE_SECONDS, MAX_UPLOAD_BYTES, MAX_CLIPS_PER_JOB.
 """
 
 from __future__ import annotations

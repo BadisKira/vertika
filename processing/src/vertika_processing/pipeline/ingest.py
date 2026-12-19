@@ -15,5 +15,5 @@ OUTPUT = "probe.json"
 
 def run(ctx: JobContext) -> None:
     result = media.probe(ctx.local_source())
-    media.validate_source(result, ctx.settings.max_source_seconds)
+    media.validate_source(result, ctx.settings.min_source_seconds, ctx.settings.max_source_seconds)
     ctx.put_json(OUTPUT, asdict(result) | {"is_vertical": result.is_vertical})

@@ -1,6 +1,7 @@
 import pytest
 
 from vertika_processing import media
+from vertika_processing.config import LIMIT_DEFAULTS, Settings
 from vertika_processing.errors import PermanentError
 
 PROBE = {
@@ -38,17 +39,47 @@ def test_parse_probe_without_duration_is_permanent_error():
     [
         ({"streams": [PROBE["streams"][1]], "format": {"duration": "10"}}, "no_video_stream"),
         ({"streams": [PROBE["streams"][0]], "format": {"duration": "10"}}, "no_audio_stream"),
-        ({**PROBE, "format": {"duration": "10801"}}, "video_too_long"),
+        ({**PROBE, "format": {"duration": "3660"}}, "source_too_long"),  # 61 min
+        ({**PROBE, "format": {"duration": "3600.5"}}, "source_too_long"),
+        ({**PROBE, "format": {"duration": "119"}}, "source_too_short"),  # 1 min 59
     ],
 )
-def test_validate_source_rejects(data, code):
+def test_validate_source_rejects(data, code, monkeypatch):
+    for name in LIMIT_DEFAULTS:
+        monkeypatch.delenv(name, raising=False)
+    settings = Settings.from_env()
     with pytest.raises(PermanentError) as err:
-        media.validate_source(media.parse_probe(data), max_seconds=10800)
+        media.validate_source(
+            media.parse_probe(data), settings.min_source_seconds, settings.max_source_seconds
+        )
     assert err.value.code == code
 
 
-def test_validate_source_accepts_three_hours_exactly():
-    media.validate_source(media.parse_probe({**PROBE, "format": {"duration": "10800"}}), 10800)
+@pytest.mark.parametrize("duration", ["120", "3600"])
+def test_validate_source_accepts_bounds(duration):
+    media.validate_source(media.parse_probe({**PROBE, "format": {"duration": duration}}), 120, 3600)
+
+
+def test_limits_default_values(monkeypatch):
+    for name in LIMIT_DEFAULTS:
+        monkeypatch.delenv(name, raising=False)
+    settings = Settings.from_env()
+    assert settings.max_source_seconds == 3600
+    assert settings.min_source_seconds == 120
+    assert settings.max_upload_bytes == 4 * 1024**3
+    assert settings.max_clips_per_job == 5
+
+
+def test_limits_read_from_env(monkeypatch):
+    monkeypatch.setenv("MAX_SOURCE_SECONDS", "1800")
+    assert Settings.from_env().max_source_seconds == 1800
+
+
+@pytest.mark.parametrize("value", ["abc", "0", "-5"])
+def test_invalid_limit_stops_startup(monkeypatch, value):
+    monkeypatch.setenv("MAX_CLIPS_PER_JOB", value)
+    with pytest.raises(RuntimeError, match="MAX_CLIPS_PER_JOB"):
+        Settings.from_env()
 
 
 def test_audio_command_matches_whisper_format(tmp_path):

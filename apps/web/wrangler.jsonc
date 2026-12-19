@@ -23,7 +23,13 @@
 		"S3_REGION": "us-east-1",
 		"S3_BUCKET": "vertika-dev",
 		"MODAL_DISPATCH_URL": "",
-		"POSTHOG_HOST": "https://eu.i.posthog.com"
+		"POSTHOG_HOST": "https://eu.i.posthog.com",
+		// Limites (VTK-001) : mêmes noms et mêmes défauts que processing/.../config.py (LIMIT_DEFAULTS).
+		// Un test (app/lib/limits.test.ts) échoue si les deux divergent.
+		"MAX_SOURCE_SECONDS": "3600",
+		"MIN_SOURCE_SECONDS": "120",
+		"MAX_UPLOAD_BYTES": "4294967296",
+		"MAX_CLIPS_PER_JOB": "5"
 	},
 	"env": {
 		"production": {
@@ -35,7 +41,12 @@
 				"S3_REGION": "auto",
 				"S3_BUCKET": "vertika-prod",
 				"MODAL_DISPATCH_URL": "https://<workspace>--vertika-processing-dispatch.modal.run",
-				"POSTHOG_HOST": "https://eu.i.posthog.com"
+				"POSTHOG_HOST": "https://eu.i.posthog.com",
+				// "vars" n'est pas hérité par les environnements : limites répétées ici.
+				"MAX_SOURCE_SECONDS": "3600",
+				"MIN_SOURCE_SECONDS": "120",
+				"MAX_UPLOAD_BYTES": "4294967296",
+				"MAX_CLIPS_PER_JOB": "5"
 			}
 		}
 	}

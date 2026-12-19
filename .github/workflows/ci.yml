@@ -21,6 +21,7 @@ jobs:
           cache-dependency-path: apps/web/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      # Inclut le test de cohérence des limites site / worker (lit processing/.../config.py)
       - run: npm test
       - run: npm run build
 

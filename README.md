@@ -67,6 +67,26 @@ Vérifications rapides :
 | 54323 | Supabase Studio |
 | 54324 | Mailpit (e-mails de connexion en local) |
 
+## Limites de la source et des clips
+
+Réglables sans toucher au code. **Mêmes noms et mêmes défauts** sur le site et sur le worker ;
+un test (`apps/web/app/lib/limits.test.ts`, lancé par `npm test` et en CI) échoue si les défauts divergent.
+
+| Variable | Défaut | Rôle |
+| --- | --- | --- |
+| `MAX_SOURCE_SECONDS` | 3600 | Durée maximale de la vidéo source (`source_too_long` au-delà) |
+| `MIN_SOURCE_SECONDS` | 120 | Durée minimale de la vidéo source (`source_too_short` en dessous) |
+| `MAX_UPLOAD_BYTES` | 4294967296 (4 Go) | Taille maximale d'un upload |
+| `MAX_CLIPS_PER_JOB` | 5 | Nombre maximal de clips demandés |
+
+- Site : section `vars` de `apps/web/wrangler.jsonc` (et `env.production.vars`, les `vars` n'étant pas
+  héritées), ou variables du Worker dans le tableau de bord Cloudflare. Lues par `app/lib/limits.ts`.
+- Worker : défauts dans `LIMIT_DEFAULTS` (`processing/src/vertika_processing/config.py`), remplaçables par
+  le secret Modal `vertika-processing` en production ou par `.env` en local. Une valeur invalide arrête le démarrage.
+
+Pour changer une limite partout, modifier les deux valeurs par défaut (le test l'impose), ou la même
+variable des deux côtés en production.
+
 ## Commandes
 
 `make` affiche la liste. Les plus utilisées :

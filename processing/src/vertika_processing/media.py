@@ -63,7 +63,7 @@ def parse_probe(data: dict) -> ProbeResult:
     )
 
 
-def validate_source(probe: ProbeResult, max_seconds: int) -> None:
+def validate_source(probe: ProbeResult, min_seconds: int, max_seconds: int) -> None:
     """Refuse les fichiers que le pipeline ne sait pas traiter."""
     if not probe.has_video:
         raise PermanentError("no_video_stream", "le fichier ne contient pas de vidéo")
@@ -73,7 +73,11 @@ def validate_source(probe: ProbeResult, max_seconds: int) -> None:
         raise PermanentError("empty_video", "durée nulle")
     if probe.duration_s > max_seconds:
         raise PermanentError(
-            "video_too_long", f"{probe.duration_s:.0f} s pour une limite de {max_seconds} s"
+            "source_too_long", f"{probe.duration_s:.0f} s pour une limite de {max_seconds} s"
+        )
+    if probe.duration_s < min_seconds:
+        raise PermanentError(
+            "source_too_short", f"{probe.duration_s:.0f} s pour un minimum de {min_seconds} s"
         )
 
 

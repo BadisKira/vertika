@@ -87,6 +87,21 @@ un test (`apps/web/app/lib/limits.test.ts`, lancé par `npm test` et en CI) éch
 Pour changer une limite partout, modifier les deux valeurs par défaut (le test l'impose), ou la même
 variable des deux côtés en production.
 
+## Interface du site
+
+| Besoin | Choix |
+|---|---|
+| Styles | Tailwind CSS v4 (`app/app.css`) |
+| Composants | [shadcn/ui](https://ui.shadcn.com) sur Radix : le code est copié dans `app/components/ui`, on le modifie librement |
+| Icônes | `lucide-react` |
+| Validation (formulaires et `action`) | `zod` : un même schéma côté client et côté serveur |
+| Notifications | `sonner`, déjà monté dans `root.tsx` (`import { toast } from "sonner"`) |
+
+Ajouter un composant (depuis `apps/web`) : `npx shadcn@latest add <nom>`.
+
+Le thème sombre suit le réglage du système (`prefers-color-scheme`) : il n'y a ni bouton ni classe
+`.dark`. Pas de polices Google non plus, car elles transmettent l'IP des visiteurs à Google.
+
 ## Commandes
 
 `make` affiche la liste. Les plus utilisées :

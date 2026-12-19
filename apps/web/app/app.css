@@ -1,11 +1,21 @@
 @import "tailwindcss" source(".");
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* Police servie par le site lui-même (paquet npm) : aucun appel à Google Fonts. */
+@import "@fontsource-variable/archivo/wdth.css";
 
 @theme {
-  /* Polices système : pas d'appel à Google Fonts, qui transmet l'IP des visiteurs à Google. */
-  --font-sans: ui-sans-serif, system-ui, sans-serif,
+  /* Archivo, police variable en largeur : étroite pour les titres, normale pour le texte. */
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
+  /* Identité Vertika : le vert d'un tapis de découpe et le jaune des sous-titres. */
+  --color-tapis: #1f4a3f;
+  --color-tapis-fonce: #173a31;
+  --color-tapis-ligne: #2c5d50;
+  --color-jaune: #ffd23f;
+  --color-papier: #f5f7f4;
+  --color-encre: #13201b;
 }
 
 @theme inline {
@@ -50,25 +60,25 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --radius: 0.5rem;
+  --background: #f5f7f4;
+  --foreground: #13201b;
+  --card: #ffffff;
+  --card-foreground: #13201b;
+  --popover: #ffffff;
+  --popover-foreground: #13201b;
+  --primary: #1f4a3f;
+  --primary-foreground: #f5f7f4;
+  --secondary: #e6ece8;
+  --secondary-foreground: #13201b;
+  --muted: #e6ece8;
+  --muted-foreground: #56645e;
+  --accent: #e6ece8;
+  --accent-foreground: #13201b;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: #d5ddd8;
+  --input: #c9d3cd;
+  --ring: #1f4a3f;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -88,24 +98,24 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    --background: #0f1915;
+    --foreground: #e7ede9;
+    --card: #16231e;
+    --card-foreground: #e7ede9;
+    --popover: #16231e;
+    --popover-foreground: #e7ede9;
+    --primary: #ffd23f;
+    --primary-foreground: #13201b;
+    --secondary: #1e2e28;
+    --secondary-foreground: #e7ede9;
+    --muted: #1e2e28;
+    --muted-foreground: #9aaba3;
+    --accent: #1e2e28;
+    --accent-foreground: #e7ede9;
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
+    --border: #26382f;
+    --input: #2f4439;
+    --ring: #ffd23f;
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
@@ -128,5 +138,60 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+/* Titres : Archivo resserrée, l'allure des sous-titres de Shorts. */
+@utility font-etroit {
+  font-stretch: 68%;
+}
+
+/* Quadrillage du tapis de découpe : un trait fin tous les 24 px, un trait plus net tous les 120 px. */
+@utility tapis-grille {
+  background-color: var(--color-tapis);
+  background-image:
+    linear-gradient(var(--color-tapis-ligne) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-tapis-ligne) 1px, transparent 1px),
+    linear-gradient(rgb(255 255 255 / 4%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 4%) 1px, transparent 1px);
+  background-size:
+    120px 120px,
+    120px 120px,
+    24px 24px,
+    24px 24px;
+}
+
+/* Animation unique de la page d'accueil : les passages se sélectionnent, puis les clips se lèvent. */
+@keyframes selection {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes trait {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes clip-leve {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+@utility anim-selection {
+  transform-origin: left;
+  animation: selection 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@utility anim-trait {
+  transform-origin: top;
+  animation: trait 300ms ease-out both;
+}
+@utility anim-clip {
+  animation: clip-leve 500ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anim-selection,
+  .anim-trait,
+  .anim-clip {
+    animation: none;
   }
 }

@@ -62,6 +62,21 @@ Il faut un client OAuth Google de type « Application Web » (Google Cloud → G
 En développement, le terminal de `make web` affiche tout ce que Supabase renvoie à chaque connexion
 (utilisateur, identités, métadonnées Google, revendications du jeton ; les jetons eux-mêmes sont masqués).
 
+### Abonnements (Stripe, mode test)
+
+Sans ces variables, la page `/tarifs` ne s'affiche pas (le reste du site fonctionne).
+
+1. Tableau de bord Stripe en **mode test** → Developers → API keys : la clé `sk_test_…` va dans
+   `STRIPE_SECRET_KEY` (`apps/web/.dev.vars`).
+2. Product catalog : un produit par plan (Starter, Pro, Business), chacun avec un prix récurrent mensuel.
+   L'identifiant de chaque prix (`price_…`) va dans `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_BUSINESS`.
+3. Payer avec la carte de test `4242 4242 4242 4242` (date future, n'importe quel code).
+
+Les montants affichés sur `/tarifs` sont lus chez Stripe : **changer un prix** = créer le nouveau prix
+dans Stripe et remplacer l'identifiant dans la variable du plan. Les crédits mensuels de chaque plan sont
+dans `apps/web/app/lib/plans.ts` (provisoires). Le client Stripe est créé au premier passage en caisse
+et enregistré dans `profiles.stripe_customer_id`, un seul par profil.
+
 ```bash
 make up        # SeaweedFS + création du bucket + worker Python
 make web       # site sur http://localhost:5173
@@ -146,13 +161,14 @@ Fait :
 - Étapes 1 (vérification ffprobe) et 2 (extraction audio)
 - Site : page d'accueil, `/api/health`, calcul des crédits, URL signées S3
 - Site : connexion Google et lien magique, espace connecté `/app` protégé (`requireUser`)
+- Site : page `/tarifs` et souscription par Stripe Checkout (les crédits au paiement viennent avec le webhook, VTK-006)
 - Déploiement Modal (`processing/modal_app.py`) et CI GitHub Actions
 
 À faire, dans l'ordre du pipeline : transcription (Groq), choix des moments (Gemini), ajustement des bornes,
 recadrage (MediaPipe), rendu (ffmpeg), livraison. Chaque fichier de `processing/src/vertika_processing/pipeline/`
 décrit ce qu'il doit faire. Tant qu'une étape manque, la tâche échoue avec `not_implemented` et les crédits sont rendus.
 
-Côté site : envoi des fichiers, création des tâches, éditeur de clips, Stripe.
+Côté site : envoi des fichiers, création des tâches, éditeur de clips, webhook Stripe et portail client.
 
 ## Production
 
@@ -163,3 +179,5 @@ Côté site : envoi des fichiers, création des tâches, éditeur de clips, Stri
 - Base : `pnpm exec supabase link --project-ref <ref>` puis `pnpm exec supabase db push`.
 - Connexion : dans le tableau de bord Supabase, Site URL = le domaine de production, et
   `https://<domaine>/auth/callback**` dans les Redirect URLs ; `APP_URL` de `wrangler.jsonc` à jour.
+- Stripe : clé `sk_live_…` et identifiants des prix du mode live (différents du mode test) dans les secrets
+  `STRIPE_SECRET_KEY` et `STRIPE_PRICE_*`.

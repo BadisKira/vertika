@@ -1,7 +1,9 @@
 /**
  * Supabase côté serveur : la session vit dans des cookies que le Worker lit et réécrit.
- * Le client utilise seulement la clé anon et la RLS de la base. Aucune valeur de `env`
- * ne doit être renvoyée par un loader : la clé service_role resterait sinon à un pas du navigateur.
+ * Le client d'une requête (`creerSupabase`, `requireUser`) utilise seulement la clé anon et
+ * la RLS de la base. `creerSupabaseAdmin` (clé service_role) est réservé aux rares écritures
+ * que la RLS interdit. Aucune valeur de `env` ne doit être renvoyée par un loader : la clé
+ * service_role resterait sinon à un pas du navigateur.
  */
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";

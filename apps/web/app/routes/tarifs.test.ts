@@ -179,6 +179,8 @@ describe("action « Choisir ce plan » de /tarifs", () => {
       expect(session.get("line_items[0][quantity]")).toBe("1");
       expect(session.get("success_url")).toBe("http://localhost:5173/app/tableau-de-bord?checkout=ok");
       expect(session.get("cancel_url")).toBe("http://localhost:5173/tarifs");
+      // Le plan suit l'abonnement : le webhook le retrouve même après un changement de prix.
+      expect(session.get("subscription_data[metadata][plan]")).toBe("pro");
     });
 
     it("crée le client Stripe une seule fois, même après plusieurs essais", async () => {

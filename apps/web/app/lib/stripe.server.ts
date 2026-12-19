@@ -4,6 +4,7 @@
  */
 import Stripe from "stripe";
 
+import type { PlanPayantConfig } from "~/lib/plans";
 import type { creerSupabaseAdmin } from "~/lib/supabase.server";
 
 /** Le sous-ensemble de `env` utile ici. */
@@ -86,13 +87,16 @@ export async function clientStripeDuProfil(
  */
 export async function creerSessionCheckout(
   stripe: Stripe,
-  { client, priceId, utilisateurId, origine }: { client: string; priceId: string; utilisateurId: string; origine: string },
+  { client, plan, utilisateurId, origine }: { client: string; plan: PlanPayantConfig; utilisateurId: string; origine: string },
 ): Promise<string> {
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer: client,
     client_reference_id: utilisateurId,
-    line_items: [{ price: priceId, quantity: 1 }],
+    line_items: [{ price: plan.priceId, quantity: 1 }],
+    // Les abonnés gardent leur price_id quand STRIPE_PRICE_* change : le webhook (VTK-006)
+    // retrouve le plan, et donc ses crédits, par cette métadonnée.
+    subscription_data: { metadata: { plan: plan.id } },
     success_url: `${origine}/app/tableau-de-bord?checkout=ok`,
     cancel_url: `${origine}/tarifs`,
     locale: "fr",

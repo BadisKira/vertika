@@ -64,7 +64,7 @@ export async function action({ request }: Route.ActionArgs) {
     // Même hôte que la requête : le cookie de session sera bien relu au retour de Stripe.
     url = await creerSessionCheckout(stripe, {
       client,
-      priceId: plan.priceId,
+      plan,
       utilisateurId: user.id,
       origine: new URL(request.url).origin,
     });

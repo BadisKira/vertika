@@ -36,7 +36,7 @@
 			"name": "vertika-web",
 			"vars": {
 				"APP_URL": "https://vertika.example",
-				"SUPABASE_URL": "https://<projet>.supabase.co",
+				"SUPABASE_URL": "https://zkchriwgumblslfxiltr.supabase.co",
 				"S3_ENDPOINT": "https://<account_id>.r2.cloudflarestorage.com",
 				"S3_REGION": "auto",
 				"S3_BUCKET": "vertika-prod",

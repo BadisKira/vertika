@@ -8,6 +8,7 @@ help: ## Affiche cette aide
 setup: ## Première installation : fichiers d'environnement et dépendances
 	@test -f .env || cp .env.example .env
 	@test -f apps/web/.dev.vars || cp apps/web/.dev.vars.example apps/web/.dev.vars
+	@test -f supabase/.env || cp supabase/.env.example supabase/.env
 	pnpm install --frozen-lockfile
 	docker compose build
 

@@ -39,12 +39,28 @@ vertika/
 ## Premier démarrage
 
 ```bash
-make setup     # .env, apps/web/.dev.vars, dépendances pnpm, image du worker
+make setup     # .env, apps/web/.dev.vars, supabase/.env, dépendances pnpm, image du worker
 make db        # Supabase local ; noter les clés affichées
 ```
 
 Copier `anon key` et `service_role key` affichées par `make db` dans `apps/web/.dev.vars`
 (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). `pnpm exec supabase status` les réaffiche.
+
+### Connexion (Google et lien magique)
+
+Il faut un client OAuth Google de type « Application Web » (Google Cloud → Google Auth Platform).
+
+- **Avec Supabase local** : client ID et secret dans `supabase/.env`
+  (`SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`), URI de redirection
+  Google `http://127.0.0.1:54321/auth/v1/callback`. Les liens magiques arrivent dans Mailpit (port 54324).
+- **Avec le projet Supabase en ligne** (sans Docker) : dans `apps/web/.dev.vars`, ajouter
+  `SUPABASE_URL=https://<ref>.supabase.co` et prendre les clés de ce projet. Dans le tableau de bord Supabase :
+  provider Google activé, et `http://localhost:5173/auth/callback**` dans Authentication → URL Configuration
+  → Redirect URLs. URI de redirection Google : `https://<ref>.supabase.co/auth/v1/callback`. Les liens
+  magiques partent alors par l'e-mail de Supabase (quelques envois par heure), pas par Mailpit.
+
+En développement, le terminal de `make web` affiche tout ce que Supabase renvoie à chaque connexion
+(utilisateur, identités, métadonnées Google, revendications du jeton ; les jetons eux-mêmes sont masqués).
 
 ```bash
 make up        # SeaweedFS + création du bucket + worker Python
@@ -129,13 +145,14 @@ Fait :
 - Worker : réclamation des tâches, verrou prolongé toutes les 60 s, reprise à l'étape interrompue, classement des erreurs
 - Étapes 1 (vérification ffprobe) et 2 (extraction audio)
 - Site : page d'accueil, `/api/health`, calcul des crédits, URL signées S3
+- Site : connexion Google et lien magique, espace connecté `/app` protégé (`requireUser`)
 - Déploiement Modal (`processing/modal_app.py`) et CI GitHub Actions
 
 À faire, dans l'ordre du pipeline : transcription (Groq), choix des moments (Gemini), ajustement des bornes,
 recadrage (MediaPipe), rendu (ffmpeg), livraison. Chaque fichier de `processing/src/vertika_processing/pipeline/`
 décrit ce qu'il doit faire. Tant qu'une étape manque, la tâche échoue avec `not_implemented` et les crédits sont rendus.
 
-Côté site : connexion Supabase, envoi des fichiers, création des tâches, éditeur de clips, Stripe.
+Côté site : envoi des fichiers, création des tâches, éditeur de clips, Stripe.
 
 ## Production
 
@@ -144,3 +161,5 @@ Côté site : connexion Supabase, envoi des fichiers, création des tâches, éd
 - Worker : créer le secret Modal `vertika-processing` (liste dans `processing/modal_app.py`), puis
   `modal deploy processing/modal_app.py`.
 - Base : `pnpm exec supabase link --project-ref <ref>` puis `pnpm exec supabase db push`.
+- Connexion : dans le tableau de bord Supabase, Site URL = le domaine de production, et
+  `https://<domaine>/auth/callback**` dans les Redirect URLs ; `APP_URL` de `wrangler.jsonc` à jour.

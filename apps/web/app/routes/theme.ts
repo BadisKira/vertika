@@ -2,6 +2,7 @@ import { redirect } from "react-router";
 import { z } from "zod";
 
 import type { Route } from "./+types/theme";
+import { cheminInterne } from "~/lib/chemin";
 import { CHAMP_THEME, cookieTheme, THEMES } from "~/lib/theme";
 
 const Envoi = z.object({
@@ -9,11 +10,6 @@ const Envoi = z.object({
   // Page à retrouver, envoyée seulement sans JavaScript (voir BasculeTheme).
   retour: z.string().optional(),
 });
-
-/** Chemin du site seulement : jamais d'URL absolue ni de « //autre-site ». */
-function cheminInterne(retour: string): string {
-  return retour.startsWith("/") && !retour.startsWith("//") ? retour : "/";
-}
 
 /** Enregistre le thème choisi par la bascule du pied de page. */
 export async function action({ request }: Route.ActionArgs) {

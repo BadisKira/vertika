@@ -4,10 +4,10 @@ React Router 8 (mode framework, rendu serveur) sur Cloudflare Workers.
 Voir le README à la racine pour le démarrage complet.
 
 ```bash
-npm run dev        # http://localhost:5173 (workerd en local)
-npm run typecheck  # wrangler types + typegen React Router + tsc
-npm test           # tests unitaires (vitest)
-npm run build
+pnpm dev        # http://localhost:5173 (workerd en local)
+pnpm typecheck  # wrangler types + typegen React Router + tsc
+pnpm test       # tests unitaires (vitest)
+pnpm build
 ```
 
 - Configuration publique : `wrangler.jsonc` (`vars`, et `env.production` pour la production)

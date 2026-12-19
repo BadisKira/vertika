@@ -6,8 +6,8 @@
     "build": "react-router build",
     "dev": "react-router dev",
     "typecheck": "wrangler types && react-router typegen && tsc -b",
-    "deploy": "npm run build && wrangler deploy",
-    "preview": "npm run build && vite preview",
+    "deploy": "pnpm run build && wrangler deploy",
+    "preview": "pnpm run build && vite preview",
     "cf-typegen": "wrangler types",
     "postinstall": "wrangler types",
     "test": "vitest run"

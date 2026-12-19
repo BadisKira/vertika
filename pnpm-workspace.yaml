@@ -1,0 +1,8 @@
+packages:
+  - apps/web
+
+# pnpm 10 n'exécute aucun script d'installation sans autorisation.
+# Ceux-ci installent leur binaire (esbuild pour Vite, workerd pour wrangler).
+onlyBuiltDependencies:
+  - esbuild
+  - workerd

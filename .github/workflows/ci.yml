@@ -14,16 +14,17 @@ jobs:
         working-directory: apps/web
     steps:
       - uses: actions/checkout@v7
+      # Version de pnpm lue dans le champ packageManager du package.json racine
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-      - run: npm ci
-      - run: npm run typecheck
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
       # Inclut le test de cohérence des limites site / worker (lit processing/.../config.py)
-      - run: npm test
-      - run: npm run build
+      - run: pnpm test
+      - run: pnpm build
 
   processing:
     name: Worker Python (image, lint, tests)
@@ -59,12 +60,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - name: Démarrer Supabase et appliquer les migrations
-        run: npx supabase start -x storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor,mailpit
+        run: pnpm exec supabase start -x storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor,mailpit
       - name: Vérifier les fonctions SQL
-        run: npx supabase db lint --level error --fail-on error
+        run: pnpm exec supabase db lint --level error --fail-on error

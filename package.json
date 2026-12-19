@@ -7,5 +7,6 @@
   },
   "devDependencies": {
     "supabase": "3.6.0"
-  }
+  },
+  "packageManager": "pnpm@10.26.1"
 }

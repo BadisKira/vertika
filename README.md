@@ -33,17 +33,18 @@ vertika/
 
 - Docker avec Compose v2 (Docker Desktop sur Mac et Windows)
 - Node.js 22.22 ou plus récent (exigé par React Router 8)
+- pnpm 10, la version fixée dans le champ `packageManager` du `package.json` racine : `corepack enable` l'installe automatiquement
 - `make`
 
 ## Premier démarrage
 
 ```bash
-make setup     # .env, apps/web/.dev.vars, dépendances npm, image du worker
+make setup     # .env, apps/web/.dev.vars, dépendances pnpm, image du worker
 make db        # Supabase local ; noter les clés affichées
 ```
 
 Copier `anon key` et `service_role key` affichées par `make db` dans `apps/web/.dev.vars`
-(`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). `npx supabase status` les réaffiche.
+(`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). `pnpm exec supabase status` les réaffiche.
 
 ```bash
 make up        # SeaweedFS + création du bucket + worker Python
@@ -70,7 +71,7 @@ Vérifications rapides :
 ## Limites de la source et des clips
 
 Réglables sans toucher au code. **Mêmes noms et mêmes défauts** sur le site et sur le worker ;
-un test (`apps/web/app/lib/limits.test.ts`, lancé par `npm test` et en CI) échoue si les défauts divergent.
+un test (`apps/web/app/lib/limits.test.ts`, lancé par `pnpm test` et en CI) échoue si les défauts divergent.
 
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
@@ -97,7 +98,7 @@ variable des deux côtés en production.
 | Validation (formulaires et `action`) | `zod` : un même schéma côté client et côté serveur |
 | Notifications | `sonner`, déjà monté dans `root.tsx` (`import { toast } from "sonner"`) |
 
-Ajouter un composant (depuis `apps/web`) : `npx shadcn@latest add <nom>`.
+Ajouter un composant (depuis `apps/web`) : `pnpm dlx shadcn@latest add <nom>`.
 
 Le thème sombre suit le réglage du système (`prefers-color-scheme`) : il n'y a ni bouton ni classe
 `.dark`. Pas de polices Google non plus, car elles transmettent l'IP des visiteurs à Google.
@@ -134,8 +135,8 @@ Côté site : connexion Supabase, envoi des fichiers, création des tâches, éd
 
 ## Production
 
-- Site : `cd apps/web && npx wrangler deploy --env production`, après `wrangler secret put <NOM> --env production`
+- Site : `cd apps/web && pnpm exec wrangler deploy --env production`, après `wrangler secret put <NOM> --env production`
   pour chaque secret de `.dev.vars.example`, et après avoir remplacé les valeurs `<…>` de `wrangler.jsonc`.
 - Worker : créer le secret Modal `vertika-processing` (liste dans `processing/modal_app.py`), puis
   `modal deploy processing/modal_app.py`.
-- Base : `npx supabase link --project-ref <ref>` puis `npx supabase db push`.
+- Base : `pnpm exec supabase link --project-ref <ref>` puis `pnpm exec supabase db push`.

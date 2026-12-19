@@ -7,11 +7,9 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { cheminInterne } from "~/lib/chemin";
+import { OFFRE_GRATUITE } from "~/lib/plans";
 import { creerSupabase, estErreurConnexion, type ErreurConnexion } from "~/lib/supabase.server";
 import type { Route } from "./+types/connexion";
-
-/** Crédits offerts à l'inscription : même valeur que le déclencheur SQL (migration init). */
-const CREDITS_OFFERTS = 30;
 
 const MESSAGES_ERREUR: Record<ErreurConnexion, string> = {
   lien: "Ce lien de connexion n'est plus valable. Ouvrez-le dans le navigateur où vous l'avez demandé, ou demandez-en un nouveau.",
@@ -108,7 +106,7 @@ export default function Connexion({ loaderData, actionData }: Route.ComponentPro
             Connectez-vous pour découper vos vidéos
           </h1>
           <p className="mt-6 max-w-[42ch] text-lg leading-relaxed text-papier/85">
-            Pas de mot de passe. Un nouveau compte reçoit {CREDITS_OFFERTS} minutes de vidéo
+            Pas de mot de passe. Un nouveau compte reçoit {OFFRE_GRATUITE.credits} minutes de vidéo
             offertes.
           </p>
         </div>

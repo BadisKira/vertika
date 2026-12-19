@@ -6,9 +6,15 @@ export function EnTete() {
     <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
       <Link
         to="/"
-        className="font-etroit rounded-sm text-2xl font-extrabold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-jaune"
+        className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-jaune"
       >
-        Vertika
+        <img
+          src="/logo/vertika-logo-fond-vert.svg"
+          alt="Vertika"
+          width={120}
+          height={32}
+          className="h-8 w-auto"
+        />
       </Link>
       <Link
         to="/connexion"

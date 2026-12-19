@@ -8,6 +8,9 @@ declare namespace Cloudflare {
     S3_SECRET_ACCESS_KEY: string;
     STRIPE_SECRET_KEY: string;
     STRIPE_WEBHOOK_SECRET: string;
+    STRIPE_PRICE_STARTER: string;
+    STRIPE_PRICE_PRO: string;
+    STRIPE_PRICE_BUSINESS: string;
     MODAL_DISPATCH_TOKEN: string;
     POSTHOG_KEY: string;
   }

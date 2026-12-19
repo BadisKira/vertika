@@ -22,8 +22,24 @@ type Profil = { id: string; email: string; plan: string; stripe_customer_id: str
  * avec les vraies bibliothèques, contre ces deux faux serveurs.
  */
 function serveurs({ connecte }: { connecte: boolean }) {
+  const clientsParCle = new Map<string, string>();
+  let arrivees = 0;
+  let toutesArrivees = () => {};
+  const barriere = () =>
+    new Promise<void>((resoudre) => {
+      const precedente = toutesArrivees;
+      toutesArrivees = () => (precedente(), resoudre());
+      if (++arrivees >= monde.creationsSimultanees) toutesArrivees();
+    });
+
   const monde = {
     profil: { id: UTILISATEUR.id, email: UTILISATEUR.email, plan: "free", stripe_customer_id: null } as Profil,
+    /** Clients créés chez Stripe. */
+    clientsStripe: [] as { id: string; email: string | null; user_id: string | null }[],
+    /** Nombre de créations de client que Stripe attend avant de répondre : simule deux clics simultanés. */
+    creationsSimultanees: 1,
+    /** Exécuté quand Stripe reçoit une création de client : simule une écriture concurrente. */
+    pendantCreationClient: () => {},
     /** Corps des sessions Checkout créées, tels que Stripe les a reçus. */
     sessionsCheckout: [] as URLSearchParams[],
     fetch: vi.fn(async (entree: RequestInfo | URL, init?: RequestInit) => {
@@ -41,6 +57,34 @@ function serveurs({ connecte }: { connecte: boolean }) {
           const objet = requete.headers.get("Accept") === "application/vnd.pgrst.object+json";
           return Response.json(objet ? monde.profil : [monde.profil]);
         }
+        if (route === "PATCH /rest/v1/profiles") {
+          // RLS : aucune politique d'écriture sur profiles, seule la clé service_role modifie une ligne.
+          const service = requete.headers.get("Authorization") === `Bearer ${ENV.SUPABASE_SERVICE_ROLE_KEY}`;
+          const concerne =
+            url.searchParams.get("id") === `eq.${monde.profil.id}` &&
+            (url.searchParams.get("stripe_customer_id") !== "is.null" || monde.profil.stripe_customer_id === null);
+          if (!service || !concerne) return Response.json([]);
+          Object.assign(monde.profil, await requete.json());
+          return Response.json([monde.profil]);
+        }
+      }
+
+      if (url.origin === "https://api.stripe.com" && route === "POST /v1/customers") {
+        const corps = new URLSearchParams(await requete.text());
+        await barriere();
+        monde.pendantCreationClient();
+        // Idempotence de Stripe : une clé déjà vue rend le client créé avec elle.
+        const cle = requete.headers.get("Idempotency-Key");
+        const dejaCree = cle ? clientsParCle.get(cle) : undefined;
+        if (dejaCree) return Response.json({ id: dejaCree, object: "customer" });
+        const client = {
+          id: `cus_${monde.clientsStripe.length + 1}`,
+          email: corps.get("email"),
+          user_id: corps.get("metadata[user_id]"),
+        };
+        monde.clientsStripe.push(client);
+        if (cle) clientsParCle.set(cle, client.id);
+        return Response.json({ id: client.id, object: "customer", email: client.email });
       }
 
       if (url.origin === "https://api.stripe.com" && route === "POST /v1/checkout/sessions") {
@@ -123,6 +167,34 @@ describe("action « Choisir ce plan » de /tarifs", () => {
       expect(session.get("line_items[0][quantity]")).toBe("1");
       expect(session.get("success_url")).toBe("http://localhost:5173/app/tableau-de-bord?checkout=ok");
       expect(session.get("cancel_url")).toBe("http://localhost:5173/tarifs");
+    });
+
+    it("crée le client Stripe une seule fois, même après plusieurs essais", async () => {
+      await choisir("starter", cookie);
+      await choisir("pro", cookie);
+
+      expect(monde.clientsStripe).toEqual([{ id: "cus_1", email: UTILISATEUR.email, user_id: UTILISATEUR.id }]);
+      expect(monde.profil.stripe_customer_id).toBe("cus_1");
+      expect(monde.sessionsCheckout.map((session) => session.get("customer"))).toEqual(["cus_1", "cus_1"]);
+    });
+
+    it("deux clics simultanés ne créent qu'un client Stripe", async () => {
+      monde.creationsSimultanees = 2;
+
+      await Promise.all([choisir("pro", cookie), choisir("pro", cookie)]);
+
+      expect(monde.clientsStripe).toHaveLength(1);
+      expect(monde.profil.stripe_customer_id).toBe("cus_1");
+      expect(monde.sessionsCheckout.map((session) => session.get("customer"))).toEqual(["cus_1", "cus_1"]);
+    });
+
+    it("ne remplace jamais le client qu'un autre essai a enregistré entre-temps", async () => {
+      monde.pendantCreationClient = () => void (monde.profil.stripe_customer_id ??= "cus_enregistre_avant");
+
+      await choisir("pro", cookie);
+
+      expect(monde.profil.stripe_customer_id).toBe("cus_enregistre_avant");
+      expect(monde.sessionsCheckout[0].get("customer")).toBe("cus_enregistre_avant");
     });
   });
 });

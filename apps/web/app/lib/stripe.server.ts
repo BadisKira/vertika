@@ -4,6 +4,8 @@
  */
 import Stripe from "stripe";
 
+import type { creerSupabaseAdmin } from "~/lib/supabase.server";
+
 /** Le sous-ensemble de `env` utile ici. */
 export type ConfigStripe = { STRIPE_SECRET_KEY: string };
 
@@ -40,6 +42,41 @@ export async function lirePrix(stripe: Stripe, priceIds: string[]): Promise<(Pri
     console.error(`[stripe] prix ${priceIds[i]} illisible`, resultat.reason);
     return null;
   });
+}
+
+/**
+ * Client Stripe du profil, créé au premier passage en caisse puis enregistré sur le profil
+ * (avec la clé service_role : la RLS interdit cette écriture à l'utilisateur).
+ */
+export async function clientStripeDuProfil(
+  stripe: Stripe,
+  admin: ReturnType<typeof creerSupabaseAdmin>,
+  { utilisateur, enregistre }: { utilisateur: { id: string; email?: string }; enregistre: string | null },
+): Promise<string> {
+  if (enregistre) return enregistre;
+  // Deux clics simultanés lisent tous deux un profil sans client : avec la même clé
+  // d'idempotence, Stripe rend le même client aux deux (pendant 24 h).
+  const client = await stripe.customers.create(
+    { email: utilisateur.email, metadata: { user_id: utilisateur.id } },
+    { idempotencyKey: `client-stripe-${utilisateur.id}` },
+  );
+  // N'écrit que sur un profil encore sans client : celui déjà enregistré porte peut-être un abonnement.
+  const { data: ecrits, error } = await admin
+    .from("profiles")
+    .update({ stripe_customer_id: client.id })
+    .eq("id", utilisateur.id)
+    .is("stripe_customer_id", null)
+    .select("stripe_customer_id");
+  if (error) throw error;
+  if (ecrits.length > 0) return client.id;
+
+  const { data: profil, error: erreurLecture } = await admin
+    .from("profiles")
+    .select("stripe_customer_id")
+    .eq("id", utilisateur.id)
+    .single();
+  if (erreurLecture) throw erreurLecture;
+  return profil.stripe_customer_id;
 }
 
 /**

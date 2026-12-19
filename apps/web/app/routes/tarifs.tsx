@@ -6,8 +6,8 @@ import { z } from "zod";
 import { EnTete } from "~/components/en-tete";
 import { Button } from "~/components/ui/button";
 import { lirePlans, OFFRE_GRATUITE, PLANS_PAYANTS } from "~/lib/plans";
-import { creerSessionCheckout, creerStripe, lirePrix } from "~/lib/stripe.server";
-import { requireUser } from "~/lib/supabase.server";
+import { clientStripeDuProfil, creerSessionCheckout, creerStripe, lirePrix } from "~/lib/stripe.server";
+import { creerSupabaseAdmin, requireUser } from "~/lib/supabase.server";
 import type { Route } from "./+types/tarifs";
 
 export function meta({}: Route.MetaArgs) {
@@ -50,9 +50,14 @@ export async function action({ request }: Route.ActionArgs) {
     .single();
   if (error) throw error;
 
+  const stripe = creerStripe(env);
+  const client = await clientStripeDuProfil(stripe, creerSupabaseAdmin(env), {
+    utilisateur: user,
+    enregistre: profil.stripe_customer_id,
+  });
   // Même hôte que la requête : le cookie de session sera bien relu au retour de Stripe.
-  const url = await creerSessionCheckout(creerStripe(env), {
-    client: profil.stripe_customer_id,
+  const url = await creerSessionCheckout(stripe, {
+    client,
     priceId: plan.priceId,
     utilisateurId: user.id,
     origine: new URL(request.url).origin,

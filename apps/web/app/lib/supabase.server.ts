@@ -4,6 +4,7 @@
  * ne doit être renvoyée par un loader : la clé service_role resterait sinon à un pas du navigateur.
  */
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
 import { redirect } from "react-router";
 
 import { cheminInterne } from "~/lib/chemin";
@@ -32,6 +33,19 @@ export function creerSupabase(request: Request, env: ConfigSupabase) {
     },
   });
   return { supabase, headers };
+}
+
+export type ConfigSupabaseAdmin = { SUPABASE_URL: string; SUPABASE_SERVICE_ROLE_KEY: string };
+
+/**
+ * Client avec la clé service_role : il passe outre la RLS. Réservé aux écritures que la RLS
+ * interdit aux utilisateurs (stripe_customer_id du profil, par exemple), toujours filtrées
+ * à la main sur l'utilisateur concerné. Jamais de session ni de cookie.
+ */
+export function creerSupabaseAdmin(env: ConfigSupabaseAdmin) {
+  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
 }
 
 /** Moyens de connexion, et donc motifs d'échec affichés par /connexion. */

@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { Link } from "react-router";
 
 import { Decoupe } from "~/components/accueil/decoupe";
+import { EnTete } from "~/components/en-tete";
 import { creditsForDuration } from "~/lib/credits";
 import { getLimits } from "~/lib/limits";
 import type { Route } from "./+types/home";
@@ -46,20 +47,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <section className="tapis-grille text-papier">
-        <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
-          <Link
-            to="/"
-            className="font-etroit rounded-sm text-2xl font-extrabold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-jaune"
-          >
-            Vertika
-          </Link>
-          <Link
-            to="/connexion"
-            className="rounded-sm text-sm font-medium text-papier/85 underline-offset-4 hover:text-papier hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-jaune"
-          >
-            Se connecter
-          </Link>
-        </header>
+        <EnTete />
 
         <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 sm:px-8 sm:pb-24 sm:pt-16">
           <h1 className="font-etroit text-[clamp(3rem,9vw,7rem)] font-extrabold leading-[0.9] tracking-[-0.01em]">
@@ -163,22 +151,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </section>
       </main>
 
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <span className="font-etroit text-base font-extrabold text-foreground">Vertika</span>
-          <nav aria-label="Informations légales" className="flex flex-wrap gap-x-6 gap-y-2">
-            <Link to="/cgu" className="hover:text-foreground hover:underline">
-              Conditions d'utilisation
-            </Link>
-            <Link to="/confidentialite" className="hover:text-foreground hover:underline">
-              Confidentialité
-            </Link>
-            <Link to="/retrait" className="hover:text-foreground hover:underline">
-              Signaler un contenu
-            </Link>
-          </nav>
-        </div>
-      </footer>
     </>
   );
 }

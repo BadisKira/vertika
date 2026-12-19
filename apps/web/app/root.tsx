@@ -8,6 +8,7 @@ import {
 } from "react-router";
 //@ts-ignore
 import type { Route } from "./+types/root";
+import { PiedDePage } from "~/components/pied-de-page";
 import { Toaster } from "~/components/ui/sonner";
 import "./app.css";
 
@@ -31,7 +32,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      <PiedDePage />
+    </>
+  );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
@@ -40,7 +46,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   let stack: string | undefined;
 
   if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Error";
+    message = error.status === 404 ? "404" : "Erreur";
     details =
       error.status === 404
         ? "Cette page n'existe pas."
@@ -51,14 +57,17 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   }
 
   return (
-    <main className="pt-16 p-4 container mx-auto">
-      <h1>{message}</h1>
-      <p>{details}</p>
-      {stack && (
-        <pre className="w-full p-4 overflow-x-auto">
-          <code>{stack}</code>
-        </pre>
-      )}
-    </main>
+    <>
+      <main className="mx-auto min-h-[60vh] max-w-6xl px-5 py-20 sm:px-8">
+        <h1 className="font-etroit text-6xl font-extrabold leading-[0.9] sm:text-8xl">{message}</h1>
+        <p className="mt-4 text-lg text-muted-foreground">{details}</p>
+        {stack && (
+          <pre className="mt-8 w-full overflow-x-auto rounded-md bg-muted p-4 text-sm">
+            <code>{stack}</code>
+          </pre>
+        )}
+      </main>
+      <PiedDePage />
+    </>
   );
 }

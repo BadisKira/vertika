@@ -1,0 +1,43 @@
+/**
+ * Stripe côté serveur. Le SDK passe par son client fetch : celui de workerd en production,
+ * celui de Node dans les tests. La clé secrète ne quitte jamais le Worker.
+ */
+import Stripe from "stripe";
+
+/** Le sous-ensemble de `env` utile ici. */
+export type ConfigStripe = { STRIPE_SECRET_KEY: string };
+
+export function creerStripe(env: ConfigStripe): Stripe {
+  return new Stripe(env.STRIPE_SECRET_KEY, {
+    httpClient: Stripe.createFetchHttpClient(),
+    // 80 s par défaut : trop long pour une page qui attend la réponse.
+    timeout: 10_000,
+  });
+}
+
+export type PrixAffiche = { montant: string; periode: "mois" | "an" | null };
+
+function formaterPrix(prix: Stripe.Price): PrixAffiche | null {
+  if (prix.unit_amount == null) return null;
+  // Stripe compte dans la plus petite unité de la devise : des centimes pour l'euro.
+  const montant = new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency: prix.currency,
+    minimumFractionDigits: prix.unit_amount % 100 === 0 ? 0 : 2,
+  }).format(prix.unit_amount / 100);
+  const intervalle = prix.recurring?.interval;
+  return { montant, periode: intervalle === "month" ? "mois" : intervalle === "year" ? "an" : null };
+}
+
+/**
+ * Prix tels que Stripe les facturera, dans l'ordre des identifiants. Un prix illisible
+ * (Stripe injoignable, identifiant inconnu) donne null : la page s'affiche quand même.
+ */
+export async function lirePrix(stripe: Stripe, priceIds: string[]): Promise<(PrixAffiche | null)[]> {
+  const resultats = await Promise.allSettled(priceIds.map((id) => stripe.prices.retrieve(id)));
+  return resultats.map((resultat, i) => {
+    if (resultat.status === "fulfilled") return formaterPrix(resultat.value);
+    console.error(`[stripe] prix ${priceIds[i]} illisible`, resultat.reason);
+    return null;
+  });
+}

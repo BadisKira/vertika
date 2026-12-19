@@ -1,0 +1,134 @@
+import { env } from "cloudflare:workers";
+import type { ReactNode } from "react";
+import { Form, Link, useNavigation } from "react-router";
+
+import { EnTete } from "~/components/en-tete";
+import { Button } from "~/components/ui/button";
+import { lirePlans, OFFRE_GRATUITE } from "~/lib/plans";
+import { creerStripe, lirePrix } from "~/lib/stripe.server";
+import type { Route } from "./+types/tarifs";
+
+export function meta({}: Route.MetaArgs) {
+  return [
+    { title: "Tarifs — Vertika" },
+    {
+      name: "description",
+      content: `Essayez Vertika avec ${OFFRE_GRATUITE.credits} minutes offertes, puis choisissez un abonnement mensuel.`,
+    },
+  ];
+}
+
+/** Les montants viennent de Stripe : ce qui s'affiche est ce qui sera facturé. */
+export async function loader() {
+  const plans = lirePlans(env);
+  const prix = await lirePrix(
+    creerStripe(env),
+    plans.map((plan) => plan.priceId),
+  );
+  return {
+    plans: plans.map(({ id, nom, creditsMensuels }, i) => ({ id, nom, creditsMensuels, prix: prix[i] })),
+  };
+}
+
+const formatNombre = new Intl.NumberFormat("fr-FR");
+
+export default function Tarifs({ loaderData }: Route.ComponentProps) {
+  const { plans } = loaderData;
+  const navigation = useNavigation();
+  const planEnCours = navigation.state !== "idle" ? navigation.formData?.get("plan") : null;
+
+  return (
+    <>
+      <section className="tapis-grille text-papier">
+        <EnTete />
+        <div className="mx-auto max-w-6xl px-5 pb-12 pt-8 sm:px-8 sm:pb-16 sm:pt-12">
+          <h1 className="font-etroit max-w-[16ch] text-[clamp(2.75rem,7vw,5.5rem)] font-extrabold leading-[0.9] tracking-[-0.01em]">
+            Des minutes de vidéo chaque mois
+          </h1>
+          <p className="mt-6 max-w-[52ch] text-lg leading-relaxed text-papier/85">
+            Un crédit correspond à une minute de vidéo, arrondie à la minute supérieure. Les crédits
+            d'un mois ne se reportent pas sur le suivant.
+          </p>
+        </div>
+      </section>
+
+      <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <CartePlan
+            nom="Gratuit"
+            prix="0 €"
+            periode={null}
+            credits={`${OFFRE_GRATUITE.credits} crédits offerts, une seule fois`}
+            filigrane
+          >
+            <Button asChild variant="outline" size="lg" className="w-full text-base">
+              <Link to="/connexion">Essayer gratuitement</Link>
+            </Button>
+          </CartePlan>
+
+          {plans.map((plan) => (
+            <CartePlan
+              key={plan.id}
+              nom={plan.nom}
+              prix={plan.prix?.montant ?? null}
+              periode={plan.prix?.periode ?? null}
+              credits={`${formatNombre.format(plan.creditsMensuels)} crédits par mois`}
+              filigrane={false}
+            >
+              <Form method="post">
+                <input type="hidden" name="plan" value={plan.id} />
+                <Button type="submit" size="lg" className="w-full text-base" disabled={planEnCours != null}>
+                  {planEnCours === plan.id ? "Redirection vers le paiement…" : "Choisir ce plan"}
+                </Button>
+              </Form>
+            </CartePlan>
+          ))}
+        </ul>
+
+        <p className="mt-8 text-sm text-muted-foreground">
+          Paiement sécurisé par Stripe. Il faut être connecté pour s'abonner.
+        </p>
+      </main>
+    </>
+  );
+}
+
+function CartePlan({
+  nom,
+  prix,
+  periode,
+  credits,
+  filigrane,
+  children,
+}: {
+  nom: string;
+  /** null quand Stripe n'a pas répondu : le plan reste affiché sans montant. */
+  prix: string | null;
+  periode: "mois" | "an" | null;
+  credits: string;
+  filigrane: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <li className="flex flex-col rounded-lg border border-border bg-card p-6 text-card-foreground">
+      <h2 className="text-lg font-semibold">{nom}</h2>
+      <p className="mt-4 min-h-12">
+        {prix ? (
+          <>
+            <span className="font-etroit text-5xl font-extrabold leading-none tabular-nums">{prix}</span>
+            {periode && <span className="text-muted-foreground"> / {periode}</span>}
+          </>
+        ) : (
+          <span className="text-muted-foreground">Prix indisponible pour le moment</span>
+        )}
+      </p>
+      <ul className="mt-6 flex-1 space-y-2 text-sm leading-relaxed">
+        <li>{credits}</li>
+        <li className="text-muted-foreground">
+          {filigrane ? "Filigrane Vertika sur les clips" : "Clips sans filigrane"}
+        </li>
+      </ul>
+      <div className="mt-8">{children}</div>
+    </li>
+  );
+}

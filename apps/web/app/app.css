@@ -4,6 +4,21 @@
 /* Police servie par le site lui-même (paquet npm) : aucun appel à Google Fonts. */
 @import "@fontsource-variable/archivo/wdth.css";
 
+/*
+ * Thème sombre : la classe posée sur <html> par root.tsx l'emporte (.sombre ou .clair).
+ * Sans classe, le site suit le réglage du système.
+ */
+@custom-variant dark {
+  &:where(.sombre, .sombre *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.clair), :root:not(.clair) *) {
+      @slot;
+    }
+  }
+}
+
 @theme {
   /* Archivo, police variable en largeur : étroite pour les titres, normale pour le texte. */
   --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif,
@@ -60,6 +75,7 @@
 }
 
 :root {
+  color-scheme: light;
   --radius: 0.5rem;
   --background: #f5f7f4;
   --foreground: #13201b;
@@ -94,9 +110,9 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-/* Thème sombre : suit le réglage du système, sans bouton ni classe .dark. */
-@media (prefers-color-scheme: dark) {
-  :root {
+/* Couleurs du thème sombre, appliquées selon la variante dark définie plus haut. */
+:root {
+  @variant dark {
     color-scheme: dark;
     --background: #0f1915;
     --foreground: #e7ede9;

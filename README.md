@@ -100,8 +100,12 @@ variable des deux côtés en production.
 
 Ajouter un composant (depuis `apps/web`) : `pnpm dlx shadcn@latest add <nom>`.
 
-Le thème sombre suit le réglage du système (`prefers-color-scheme`) : il n'y a ni bouton ni classe
-`.dark`. Pas de polices Google non plus, car elles transmettent l'IP des visiteurs à Google.
+Le thème suit le réglage du système (`prefers-color-scheme`) tant que le visiteur n'a rien choisi.
+La bascule du pied de page enregistre son choix dans un cookie `theme` (`clair` ou `sombre`) ;
+le loader de `root.tsx` le lit et pose la classe `.clair` ou `.sombre` sur `<html>`, sans flash
+au chargement. La variante `dark:` de Tailwind (définie dans `app.css`) suit cette classe, sinon
+le système : écrire `dark:…`, jamais de classe `.dark`. Pas de polices Google non plus, car elles
+transmettent l'IP des visiteurs à Google.
 
 ## Commandes
 

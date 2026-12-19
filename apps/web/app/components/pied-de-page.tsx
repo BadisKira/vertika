@@ -1,5 +1,7 @@
 import { Link } from "react-router";
 
+import { BasculeTheme } from "~/components/bascule-theme";
+
 const LIENS = [
   { to: "/cgu", texte: "Conditions d'utilisation" },
   { to: "/confidentialite", texte: "Confidentialité" },
@@ -41,6 +43,7 @@ export function PiedDePage() {
               {lien.texte}
             </Link>
           ))}
+          <BasculeTheme />
         </nav>
       </div>
     </footer>

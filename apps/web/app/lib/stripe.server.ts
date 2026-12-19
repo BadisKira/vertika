@@ -41,3 +41,25 @@ export async function lirePrix(stripe: Stripe, priceIds: string[]): Promise<(Pri
     return null;
   });
 }
+
+/**
+ * Session Checkout d'abonnement pour un client Stripe existant. Renvoie l'adresse de la page
+ * de paiement. Après paiement, retour sur le tableau de bord ; les crédits arrivent par le
+ * webhook (VTK-006), pas par ce retour.
+ */
+export async function creerSessionCheckout(
+  stripe: Stripe,
+  { client, priceId, utilisateurId, origine }: { client: string; priceId: string; utilisateurId: string; origine: string },
+): Promise<string> {
+  const session = await stripe.checkout.sessions.create({
+    mode: "subscription",
+    customer: client,
+    client_reference_id: utilisateurId,
+    line_items: [{ price: priceId, quantity: 1 }],
+    success_url: `${origine}/app/tableau-de-bord?checkout=ok`,
+    cancel_url: `${origine}/tarifs`,
+    locale: "fr",
+  });
+  if (!session.url) throw new Error(`Session Checkout ${session.id} sans adresse de paiement`);
+  return session.url;
+}

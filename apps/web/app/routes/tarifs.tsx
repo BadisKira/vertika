@@ -1,12 +1,12 @@
 import { env } from "cloudflare:workers";
 import type { ReactNode } from "react";
-import { data, Form, Link, useNavigation } from "react-router";
+import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { z } from "zod";
 
 import { EnTete } from "~/components/en-tete";
 import { Button } from "~/components/ui/button";
 import { lirePlans, OFFRE_GRATUITE, PLANS_PAYANTS } from "~/lib/plans";
-import { creerStripe, lirePrix } from "~/lib/stripe.server";
+import { creerSessionCheckout, creerStripe, lirePrix } from "~/lib/stripe.server";
 import { requireUser } from "~/lib/supabase.server";
 import type { Route } from "./+types/tarifs";
 
@@ -36,10 +36,28 @@ const Choix = z.object({ plan: z.enum(PLANS_PAYANTS) });
 
 /** « Choisir ce plan » : il faut un compte, /connexion ramènera ensuite sur /tarifs. */
 export async function action({ request }: Route.ActionArgs) {
-  const { headers } = await requireUser(request, env);
+  const { user, supabase, headers } = await requireUser(request, env);
   const choix = Choix.safeParse(Object.fromEntries(await request.formData()));
   if (!choix.success) return data({ erreur: "Ce plan n'existe pas." }, { status: 400, headers });
-  return data({ erreur: null }, { headers });
+  const plan = lirePlans(env).find((p) => p.id === choix.data.plan);
+  if (!plan) throw new Error(`Plan ${choix.data.plan} absent de lirePlans`);
+
+  // Lecture par le client de l'utilisateur : la RLS ne lui rend que son propre profil.
+  const { data: profil, error } = await supabase
+    .from("profiles")
+    .select("plan, stripe_customer_id")
+    .eq("id", user.id)
+    .single();
+  if (error) throw error;
+
+  // Même hôte que la requête : le cookie de session sera bien relu au retour de Stripe.
+  const url = await creerSessionCheckout(creerStripe(env), {
+    client: profil.stripe_customer_id,
+    priceId: plan.priceId,
+    utilisateurId: user.id,
+    origine: new URL(request.url).origin,
+  });
+  throw redirect(url, { headers });
 }
 
 const formatNombre = new Intl.NumberFormat("fr-FR");
